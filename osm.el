@@ -975,7 +975,9 @@ Local per buffer since the overlays depend on the zoom level.")
                       (propertize dname 'osm-dataset dname)))
            (cl-loop for (lat lon name) in waypoints do
                     (funcall fun id lat lon osm-default-zoom
-                             (propertize (format "%s [%s]" name dname)
+                             (propertize (if (string-empty-p name)
+                                             dname
+                                           (format "%s [%s]" name dname))
                                          'osm-dataset dname))))
   (cl-loop for (lat lon name) in osm--track do
            (funcall fun 'osm-track lat lon osm-default-zoom name)))
@@ -1802,7 +1804,7 @@ See `osm-search-server' and `osm-search-language' for customization."
     (osm--add-dataset
      (format "%s ⟶ %s (%s, %skm, %s)" from-name to-name by
              (round (alist-get 'distance route) 1000)
-             (seconds-to-string (alist-get 'duration route)))
+             (compat-call seconds-to-string (alist-get 'duration route) 'expanded 'abbrev))
      'osm-route
      (list (mapcar (lambda (x) (cons (cadr x) (car x))) coords))
      (mapcar (lambda (x)
