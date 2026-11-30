@@ -2,6 +2,12 @@
 #+author: Daniel Mendler
 #+language: en
 
+* Development
+
+- Mark more interactive commands with =osm-mode=.
+- =osm-route=: Add interactive arguments to make it useful with
+  =repeat-complex-command=.
+
 * Version 2.5 (2026-08-01)
 
 - Handle mouse wheel events directly.

@@ -1516,7 +1516,7 @@ When called interactively, call the function `osm-home'."
 ;;;###autoload
 (defun osm-bookmark-jump (bm)
   "Jump to Osm bookmark BM."
-  (interactive (list (osm--bookmark-read)))
+  (interactive (list (osm--bookmark-read)) osm-mode)
   (pcase-let ((`(,lat ,lon ,zoom) (bookmark-prop-get bm 'coordinates)))
     (set-buffer (osm--goto lat lon zoom
                            (bookmark-prop-get bm 'server)
@@ -1526,7 +1526,7 @@ When called interactively, call the function `osm-home'."
 ;;;###autoload
 (defun osm-bookmark-delete (bm)
   "Delete Osm bookmark BM."
-  (interactive (list (osm--bookmark-read)))
+  (interactive (list (osm--bookmark-read)) osm-mode)
   (when (y-or-n-p (format "Delete bookmark `%s'? " bm))
     (bookmark-delete bm)
     (setq osm--pin nil)
@@ -1535,7 +1535,7 @@ When called interactively, call the function `osm-home'."
 ;;;###autoload
 (defun osm-bookmark-rename (old-name)
   "Rename Osm bookmark OLD-NAME."
-  (interactive (list (car (osm--bookmark-read))))
+  (interactive (list (car (osm--bookmark-read))) osm-mode)
   (let ((new-name (read-from-minibuffer "New name: " old-name nil nil
                                         'bookmark-history old-name)))
     (when osm--pin (setf (cadddr osm--pin) new-name))
@@ -1784,25 +1784,26 @@ See `osm-search-server' and `osm-search-language' for customization."
                nil 'osm-selected (car selected))))
 
 ;;;###autoload
-(defun osm-route ()
-  "Fetch a route between two locations."
-  (interactive)
-  (let* ((from-name (osm--search-read "Route from: "))
-         (from (osm--search-select from-name nil))
-         (to-name (osm--search-read "Route to: "))
-         (to (osm--search-select to-name nil))
-         (by (completing-read "Go by: " '("Car" "Bike" "Foot") nil t nil t))
-         (data (osm--fetch-json
+(defun osm-route (from to by)
+  "Fetch a route FROM -> TO with vehicle BY."
+  (interactive
+   (list
+    (let ((from (osm--search-read "Route from: ")))
+      (cons from (osm--search-select from nil)))
+    (let ((to (osm--search-read "Route to: ")))
+      (cons to (osm--search-select to nil)))
+    (completing-read "Go by: " '("Car" "Bike" "Foot") nil t nil t)))
+  (let* ((data (osm--fetch-json
                 (format-spec osm-route-server
                              `((?b . ,(downcase by))
-                               (?x . ,(caddr from)) (?y . ,(cadr from))
-                               (?X . ,(caddr to)) (?Y . ,(cadr to))))))
+                               (?x . ,(cadddr from)) (?y . ,(caddr from))
+                               (?X . ,(cadddr to)) (?Y . ,(caddr to))))))
          (route (car (alist-get 'routes data)))
          (coords (or (alist-get 'coordinates (alist-get 'geometry route))
                      (error "No route available")))
          (waypoints (alist-get 'waypoints data)))
     (osm--add-dataset
-     (format "%s ⟶ %s (%s, %skm, %s)" from-name to-name by
+     (format "%s ⟶ %s (%s, %skm, %s)" (car from) (car to) by
              (round (alist-get 'distance route) 1000)
              (compat-call seconds-to-string (alist-get 'duration route) 'expanded 'abbrev))
      'osm-route
@@ -1905,7 +1906,8 @@ See `osm-search-server' and `osm-search-language' for customization."
   (interactive (list (completing-read "Hide: "
                                       (or osm--datasets
                                           (error "No datasets shown"))
-                                      nil t nil 'file-name-history)))
+                                      nil t nil 'file-name-history))
+               osm-mode)
   (cl-callf2 assoc-delete-all name osm--datasets)
   (osm--revert))
 
